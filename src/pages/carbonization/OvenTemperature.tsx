@@ -9,9 +9,17 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
-import { AlertTriangle, Thermometer } from 'lucide-react';
+import { AlertTriangle, Thermometer, TimerReset } from 'lucide-react';
 import { mockOvenTemperatures } from '@/data/mock';
 import type { OvenTemperature } from '@/types';
+
+type Range = '6h' | '12h' | '24h';
+
+const RANGE_DEF: Record<Range, { label: string; count: number; stepHours: number }> = {
+  '6h': { label: '最近6小时', count: 12, stepHours: 0.5 },
+  '12h': { label: '最近12小时', count: 24, stepHours: 0.5 },
+  '24h': { label: '最近24小时', count: 48, stepHours: 0.5 },
+};
 
 const tempColor = (status: OvenTemperature['status']) => {
   switch (status) {
@@ -57,28 +65,52 @@ const OVEN_LINE_COLORS = [
   '#06b6d4',
   '#8b5cf6',
   '#84cc16',
-  '#f97316',
+  '#fb7185',
   '#0ea5e9',
   '#16a34a',
   '#e11d48',
   '#d946ef',
-  '#0ea5e9',
+  '#3b82f6',
   '#f59e0b',
   '#a3e635',
-  '#fb7185',
+  '#06b6d4',
 ];
 
-function generateOvenHistory(ovenNumber: number, baseTemp: number, length = 48) {
-  const phase = ovenNumber * 0.7;
-  return Array.from({ length }, (_, i) => {
-    const wave = Math.sin(i / 6 + phase) * 15;
-    const noise = (Math.random() - 0.5) * 8;
-    return Number((baseTemp + wave + noise).toFixed(1));
-  });
+const OVEN_SEED = Array.from({ length: 24 }, (_, i) => {
+  const r = Math.sin(i * 12.9898 + 37.7) * 43758.5453;
+  return r - Math.floor(r);
+});
+
+function buildOvenSeries(ovenNumber: number, baseTemp: number, range: Range) {
+  const { count, stepHours } = RANGE_DEF[range];
+  const phase = OVEN_SEED[ovenNumber - 1] * Math.PI * 2 + ovenNumber * 0.7;
+  const amplitude = 12 + OVEN_SEED[(ovenNumber + 3) % 24] * 10;
+  const series = new Array(count);
+  for (let i = 0; i < count; i++) {
+    const wave = Math.sin(i * (stepHours / 3) + phase) * amplitude;
+    const noise = (OVEN_SEED[(ovenNumber * 7 + i) % 24] - 0.5) * 12;
+    series[i] = Number((baseTemp + wave + noise).toFixed(1));
+  }
+  return series;
+}
+
+function buildTimeLabels(range: Range) {
+  const { count, stepHours } = RANGE_DEF[range];
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const labels: string[] = new Array(count);
+  for (let i = 0; i < count; i++) {
+    const offsetMin = (count - 1 - i) * stepHours * 60;
+    const t = new Date(now.getTime() - offsetMin * 60 * 1000);
+    const minutePart = stepHours < 1 ? (t.getMinutes() < 30 ? '00' : '30') : '00';
+    labels[i] = `${pad(t.getHours())}:${minutePart}`;
+  }
+  return labels;
 }
 
 export default function OvenTemperaturePage() {
   const [selected, setSelected] = useState<number[]>([]);
+  const [range, setRange] = useState<Range>('12h');
 
   const toggleOven = (num: number) => {
     setSelected((prev) =>
@@ -88,35 +120,58 @@ export default function OvenTemperaturePage() {
 
   const alerts = mockOvenTemperatures.filter((o) => o.status !== 'normal');
 
-  const historyData = useMemo(() => {
-    const ovenHistories: Record<string, number[]> = {};
+  const { timeLabels, ovenSeriesMap } = useMemo(() => {
+    const labels = buildTimeLabels(range);
+    const map: Record<string, number[]> = {};
     mockOvenTemperatures.forEach((oven) => {
-      ovenHistories[`${oven.ovenNumber}号炉`] = generateOvenHistory(
+      map[`${oven.ovenNumber}`] = buildOvenSeries(
         oven.ovenNumber,
-        oven.temperature
+        oven.temperature,
+        range
       );
     });
-    return Array.from({ length: 48 }, (_, i) => {
-      const hour = Math.floor(i / 2);
-      const minute = i % 2 === 0 ? '00' : '30';
-      const row: Record<string, string | number> = {
-        time: `${String(hour).padStart(2, '0')}:${minute}`,
-      };
+    return { timeLabels: labels, ovenSeriesMap: map };
+    // range 变了才重算，已选炉号变化不触发重建
+  }, [range]);
+
+  const chartData = useMemo(() => {
+    const { count } = RANGE_DEF[range];
+    return Array.from({ length: count }, (_, i) => {
+      const row: Record<string, string | number> = { time: timeLabels[i] };
       selected.forEach((num) => {
         const key = `${num}号炉`;
-        row[key] = ovenHistories[key]?.[i] ?? 0;
+        const series = ovenSeriesMap[`${num}`];
+        row[key] = series ? series[i] : 0;
       });
       return row;
     });
-  }, [selected]);
+  }, [selected, range, timeLabels, ovenSeriesMap]);
 
   return (
     <div>
-      <div className="page-header">
-        <h1 className="page-title">炭化室温度</h1>
-        <p className="page-desc">
-          已选 {selected.length} 个炭化室 · 点击下方炉号加入或移出对比
-        </p>
+      <div className="page-header flex items-center justify-between">
+        <div>
+          <h1 className="page-title">炭化室温度</h1>
+          <p className="page-desc">
+            已选 {selected.length} 个炭化室 · 点击下方炉号加入或移出对比
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5 p-1 rounded-lg bg-steel-800/80 border border-steel-700/60">
+          {(Object.keys(RANGE_DEF) as Range[]).map((r) => (
+            <button
+              key={r}
+              onClick={() => setRange(r)}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${
+                range === r
+                  ? 'bg-flame-600 text-white shadow-md shadow-flame-500/15'
+                  : 'text-steel-400 hover:text-steel-200'
+              }`}
+            >
+              {r === range && <TimerReset size={12} />}
+              {RANGE_DEF[r].label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {alerts.length > 0 && (
@@ -163,7 +218,7 @@ export default function OvenTemperaturePage() {
                   <span className="text-xs text-steel-400">°C</span>
                 </div>
                 {isSelected && (
-                  <div className="absolute top-1.5 left-1.5 w-3 h-3 rounded-full bg-flame-500" />
+                  <div className="absolute top-1.5 left-1.5 w-3 h-3 rounded-full bg-flame-500 shadow-sm" />
                 )}
                 {oven.status !== 'normal' && !isSelected && (
                   <AlertTriangle
@@ -194,8 +249,11 @@ export default function OvenTemperaturePage() {
       </div>
 
       <div className="card">
-        <h3 className="section-title">
+        <h3 className="section-title flex items-center gap-2">
           温度趋势
+          <span className="ml-1 text-xs font-normal text-steel-500">
+            [{RANGE_DEF[range].label}]
+          </span>
           {selected.length > 0 && (
             <span className="ml-2 text-xs text-steel-500 font-normal">
               · 对比 {selected.length} 个炭化室
@@ -208,17 +266,18 @@ export default function OvenTemperaturePage() {
               <Thermometer size={36} className="mb-2 opacity-40" />
               <p className="text-sm">请选择上方炭化室以查看温度趋势</p>
               <p className="text-xs mt-1 text-steel-600">
-                支持同时选择多个炭化室进行对比
+                支持同时选择多个炭化室进行对比 · 切换时间范围不影响已选炉号
               </p>
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={historyData}>
+              <LineChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#39404c" />
                 <XAxis
                   dataKey="time"
                   tick={{ fill: '#77818f', fontSize: 11 }}
                   stroke="#424c5a"
+                  interval="preserveStartEnd"
                 />
                 <YAxis
                   domain={['dataMin - 20', 'dataMax + 20']}
@@ -236,15 +295,16 @@ export default function OvenTemperaturePage() {
                   formatter={(value: number) => [`${value.toFixed(1)}°C`]}
                 />
                 <Legend />
-                {selected.map((num, idx) => (
+                {selected.map((num) => (
                   <Line
-                    key={`${num}号炉`}
+                    key={`${num}-${range}`}
                     type="monotone"
                     dataKey={`${num}号炉`}
                     stroke={OVEN_LINE_COLORS[(num - 1) % OVEN_LINE_COLORS.length]}
                     strokeWidth={2}
                     dot={false}
                     activeDot={{ r: 4 }}
+                    isAnimationActive={false}
                   />
                 ))}
               </LineChart>

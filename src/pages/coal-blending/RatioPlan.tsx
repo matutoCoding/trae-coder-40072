@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { PieChart, Pie, Cell, Tooltip } from 'recharts';
-import { Plus } from 'lucide-react';
+import { Plus, Eye, Trash2 } from 'lucide-react';
 import { useCoalBlendingStore } from '@/store/useCoalBlendingStore';
 import NewRecipeModal from '@/components/NewRecipeModal';
+import RecipeDetailModal from '@/components/RecipeDetailModal';
 import type { CoalBlendRecipe } from '@/types';
 
 const COLORS = ['#f97316', '#fb923c', '#fdba74', '#fed7aa', '#ffedd5'];
@@ -21,17 +22,23 @@ const statusLabel: Record<CoalBlendRecipe['status'], string> = {
 
 export default function RatioPlan() {
   const recipes = useCoalBlendingStore((s) => s.recipes);
-  const setActive = useCoalBlendingStore((s) => s.setActiveRecipe);
-  const [showModal, setShowModal] = useState(false);
+  const deleteRecipe = useCoalBlendingStore((s) => s.deleteRecipe);
+  const [showNew, setShowNew] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
 
   return (
     <div>
       <div className="page-header flex items-center justify-between">
         <div>
           <h1 className="page-title">配煤比例方案</h1>
-          <p className="page-desc">管理和维护配煤比例配方方案</p>
+          <p className="page-desc">
+            管理和维护配煤比例配方方案 · 共 {recipes.length} 套
+          </p>
         </div>
-        <button onClick={() => setShowModal(true)} className="btn-primary flex items-center gap-2">
+        <button
+          onClick={() => setShowNew(true)}
+          className="btn-primary flex items-center gap-2"
+        >
           <Plus size={16} />
           新建方案
         </button>
@@ -48,11 +55,22 @@ export default function RatioPlan() {
               <th>硫分 %</th>
               <th>状态</th>
               <th>创建时间</th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody>
+            {recipes.length === 0 && (
+              <tr>
+                <td
+                  colSpan={8}
+                  className="text-center py-12 text-steel-500 text-sm"
+                >
+                  暂无配煤方案，点击右上角「新建方案」创建
+                </td>
+              </tr>
+            )}
             {recipes.map((recipe) => (
-              <tr key={recipe.id}>
+              <tr key={recipe.id} className="group">
                 <td className="font-medium text-steel-100">{recipe.name}</td>
                 <td>
                   <div className="flex items-center gap-3">
@@ -72,7 +90,10 @@ export default function RatioPlan() {
                         ))}
                       </Pie>
                       <Tooltip
-                        formatter={(value: number, name: string) => [`${value}%`, name]}
+                        formatter={(value: number, name: string) => [
+                          `${value}%`,
+                          name,
+                        ]}
                         contentStyle={{
                           background: '#2a303b',
                           border: '1px solid #424c5a',
@@ -81,12 +102,15 @@ export default function RatioPlan() {
                         }}
                       />
                     </PieChart>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1.5 max-w-md">
                       {recipe.coalTypes.map((ct, i) => (
                         <span
                           key={ct.name}
                           className="text-xs px-1.5 py-0.5 rounded"
-                          style={{ background: `${COLORS[i % COLORS.length]}20`, color: COLORS[i % COLORS.length] }}
+                          style={{
+                            background: `${COLORS[i % COLORS.length]}20`,
+                            color: COLORS[i % COLORS.length],
+                          }}
                         >
                           {ct.name} {ct.ratio}%
                         </span>
@@ -102,14 +126,41 @@ export default function RatioPlan() {
                     {statusLabel[recipe.status]}
                   </span>
                 </td>
-                <td className="text-xs text-steel-400 font-mono">{recipe.createdAt}</td>
+                <td className="text-xs text-steel-400 font-mono">
+                  {recipe.createdAt}
+                </td>
+                <td>
+                  <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                    <button
+                      onClick={() => setDetailId(recipe.id)}
+                      title="查看详情与版本记录"
+                      className="p-1.5 rounded-md text-steel-400 hover:text-blue-400 hover:bg-blue-500/10 transition-all"
+                    >
+                      <Eye size={14} />
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (confirm(`确定删除方案「${recipe.name}」吗？`)) {
+                          deleteRecipe(recipe.id);
+                        }
+                      }}
+                      title="删除方案"
+                      className="p-1.5 rounded-md text-steel-400 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {showModal && <NewRecipeModal onClose={() => setShowModal(false)} />}
+      {showNew && <NewRecipeModal onClose={() => setShowNew(false)} />}
+      {detailId && (
+        <RecipeDetailModal recipeId={detailId} onClose={() => setDetailId(null)} />
+      )}
     </div>
   );
 }

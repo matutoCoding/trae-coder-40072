@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import { useCoalBlendingStore, COAL_TYPES, calculateCoalProps } from '@/store/useCoalBlendingStore';
+import { useCoalBlendingStore, COAL_TYPES, calcProps } from '@/store/useCoalBlendingStore';
 
 interface Props {
   onClose: () => void;
@@ -20,7 +20,7 @@ export default function NewRecipeModal({ onClose }: Props) {
   const totalRatio = Object.values(coalRatios).reduce((s, v) => s + v, 0);
   const isValid = name.trim() !== '' && Math.abs(totalRatio - 100) < 0.01;
   const coalTypeList = Object.entries(coalRatios).map(([name, ratio]) => ({ name, ratio }));
-  const { volatility, ash, sulfur } = calculateCoalProps(coalTypeList);
+  const { volatility, ash, sulfur } = calcProps(coalTypeList);
 
   const handleRatioChange = (coalName: string, value: string) => {
     const num = Number(value) || 0;
