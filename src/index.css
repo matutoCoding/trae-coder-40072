@@ -1,0 +1,141 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Noto Sans SC', system-ui, sans-serif;
+    background-color: #1a1d23;
+    color: #e4e6e9;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #2a303b;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #4d5767;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #5b6777;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-steel-900 border border-steel-700/50 rounded-xl p-5;
+  }
+
+  .card-glow {
+    @apply card hover:border-flame-500/30 hover:shadow-lg hover:shadow-flame-500/5 transition-all duration-300;
+  }
+
+  .stat-value {
+    @apply font-mono text-2xl font-bold tracking-tight;
+  }
+
+  .data-table {
+    @apply w-full text-sm;
+  }
+
+  .data-table thead {
+    @apply bg-steel-800/50;
+  }
+
+  .data-table th {
+    @apply px-4 py-3 text-left font-medium text-steel-300 uppercase tracking-wider text-xs;
+  }
+
+  .data-table td {
+    @apply px-4 py-3 border-t border-steel-800/50;
+  }
+
+  .data-table tbody tr {
+    @apply hover:bg-steel-800/30 transition-colors duration-150;
+  }
+
+  .btn-primary {
+    @apply px-4 py-2 bg-flame-600 hover:bg-flame-500 text-white rounded-lg font-medium text-sm transition-all duration-200 hover:shadow-lg hover:shadow-flame-500/20;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 bg-steel-700 hover:bg-steel-600 text-steel-200 rounded-lg font-medium text-sm transition-all duration-200;
+  }
+
+  .btn-ghost {
+    @apply px-3 py-1.5 hover:bg-steel-800 text-steel-300 hover:text-steel-100 rounded-lg text-sm transition-all duration-200;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-emerald-500/15 text-emerald-400 border border-emerald-500/20;
+  }
+
+  .badge-warning {
+    @apply badge bg-amber-500/15 text-amber-400 border border-amber-500/20;
+  }
+
+  .badge-danger {
+    @apply badge bg-red-500/15 text-red-400 border border-red-500/20;
+  }
+
+  .badge-info {
+    @apply badge bg-blue-500/15 text-blue-400 border border-blue-500/20;
+  }
+
+  .badge-neutral {
+    @apply badge bg-steel-500/15 text-steel-300 border border-steel-500/20;
+  }
+
+  .page-header {
+    @apply mb-6;
+  }
+
+  .page-title {
+    @apply text-xl font-bold text-steel-50;
+  }
+
+  .page-desc {
+    @apply text-sm text-steel-400 mt-1;
+  }
+
+  .section-title {
+    @apply text-base font-semibold text-steel-100 mb-4;
+  }
+
+  .input-field {
+    @apply w-full bg-steel-800 border border-steel-600 rounded-lg px-3 py-2 text-sm text-steel-100 placeholder-steel-500 focus:outline-none focus:border-flame-500 focus:ring-1 focus:ring-flame-500/50 transition-all duration-200;
+  }
+
+  .select-field {
+    @apply input-field appearance-none cursor-pointer;
+  }
+
+  .progress-bar {
+    @apply h-2 bg-steel-700 rounded-full overflow-hidden;
+  }
+
+  .progress-fill {
+    @apply h-full rounded-full transition-all duration-500;
+  }
+}
