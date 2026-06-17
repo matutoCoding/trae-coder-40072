@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { Plus } from 'lucide-react';
-import { mockCoalBlendRecipes } from '@/data/mock';
+import { useCoalBlendingStore } from '@/store/useCoalBlendingStore';
+import NewRecipeModal from '@/components/NewRecipeModal';
 import type { CoalBlendRecipe } from '@/types';
 
 const COLORS = ['#f97316', '#fb923c', '#fdba74', '#fed7aa', '#ffedd5'];
@@ -18,6 +20,10 @@ const statusLabel: Record<CoalBlendRecipe['status'], string> = {
 };
 
 export default function RatioPlan() {
+  const recipes = useCoalBlendingStore((s) => s.recipes);
+  const setActive = useCoalBlendingStore((s) => s.setActiveRecipe);
+  const [showModal, setShowModal] = useState(false);
+
   return (
     <div>
       <div className="page-header flex items-center justify-between">
@@ -25,13 +31,13 @@ export default function RatioPlan() {
           <h1 className="page-title">配煤比例方案</h1>
           <p className="page-desc">管理和维护配煤比例配方方案</p>
         </div>
-        <button className="btn-primary flex items-center gap-2">
+        <button onClick={() => setShowModal(true)} className="btn-primary flex items-center gap-2">
           <Plus size={16} />
           新建方案
         </button>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto card">
         <table className="data-table">
           <thead>
             <tr>
@@ -41,10 +47,11 @@ export default function RatioPlan() {
               <th>灰分 %</th>
               <th>硫分 %</th>
               <th>状态</th>
+              <th>创建时间</th>
             </tr>
           </thead>
           <tbody>
-            {mockCoalBlendRecipes.map((recipe) => (
+            {recipes.map((recipe) => (
               <tr key={recipe.id}>
                 <td className="font-medium text-steel-100">{recipe.name}</td>
                 <td>
@@ -95,11 +102,14 @@ export default function RatioPlan() {
                     {statusLabel[recipe.status]}
                   </span>
                 </td>
+                <td className="text-xs text-steel-400 font-mono">{recipe.createdAt}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {showModal && <NewRecipeModal onClose={() => setShowModal(false)} />}
     </div>
   );
 }

@@ -1,12 +1,6 @@
 import { Clock, CheckCircle2, AlertTriangle, CalendarCheck } from 'lucide-react';
-import { mockPushSchedules } from '@/data/mock';
+import { usePushScheduleStore } from '@/store/usePushScheduleStore';
 import type { PushSchedule } from '@/types';
-
-const schedules: PushSchedule[] = mockPushSchedules;
-
-const totalPlanned = schedules.length;
-const completedCount = schedules.filter(s => s.status === 'completed').length;
-const delayedCount = schedules.filter(s => s.status === 'delayed').length;
 
 const statusConfig: Record<PushSchedule['status'], { label: string; badge: string }> = {
   planned: { label: '已计划', badge: 'badge-info' },
@@ -16,10 +10,20 @@ const statusConfig: Record<PushSchedule['status'], { label: string; badge: strin
 };
 
 export default function PushSchedulePage() {
+  const schedules = usePushScheduleStore((s) => s.schedules);
+  const confirmSchedule = usePushScheduleStore((s) => s.confirmSchedule);
+  const executeSchedule = usePushScheduleStore((s) => s.executeSchedule);
+  const redoSchedule = usePushScheduleStore((s) => s.redoSchedule);
+
+  const totalPlanned = schedules.length;
+  const completedCount = schedules.filter((s) => s.status === 'completed').length;
+  const delayedCount = schedules.filter((s) => s.status === 'delayed').length;
+
   return (
     <div>
       <div className="page-header">
         <h1 className="page-title">推焦计划编排</h1>
+        <p className="page-desc">编排并跟踪各炭化室推焦作业进度</p>
       </div>
 
       <div className="grid grid-cols-3 gap-4 mb-6">
@@ -53,30 +57,50 @@ export default function PushSchedulePage() {
       </div>
 
       <div className="card mb-6">
-        <h2 className="section-title">推焦时间线</h2>
+        <h3 className="section-title">推焦时间线</h3>
         <div className="space-y-2">
-          {schedules.map(s => {
+          {schedules.map((s) => {
             const cfg = statusConfig[s.status];
             return (
-              <div key={s.id} className="flex items-center gap-4 p-3 rounded-lg bg-steel-800/30 border border-steel-700/30">
+              <div
+                key={s.id}
+                className="flex items-center gap-4 p-3 rounded-lg bg-steel-800/30 border border-steel-700/30"
+              >
                 <div className="p-2 rounded-lg bg-steel-800">
                   <Clock className="w-4 h-4 text-steel-400" />
                 </div>
-                <span className="font-mono font-medium text-sm w-16">{s.ovenNumber}号</span>
+                <span className="font-mono font-medium text-sm w-16">
+                  {s.ovenNumber}号
+                </span>
                 <div className="flex-1">
                   <div className="h-1.5 bg-steel-700 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all ${
-                        s.status === 'completed' ? 'bg-emerald-500' :
-                        s.status === 'delayed' ? 'bg-red-500' :
-                        s.status === 'in-progress' ? 'bg-amber-500' : 'bg-blue-500'
+                        s.status === 'completed'
+                          ? 'bg-emerald-500'
+                          : s.status === 'delayed'
+                          ? 'bg-red-500'
+                          : s.status === 'in-progress'
+                          ? 'bg-amber-500'
+                          : 'bg-blue-500'
                       }`}
-                      style={{ width: s.status === 'completed' ? '100%' : s.status === 'in-progress' ? '60%' : '20%' }}
+                      style={{
+                        width:
+                          s.status === 'completed'
+                            ? '100%'
+                            : s.status === 'in-progress'
+                            ? '60%'
+                            : s.status === 'delayed'
+                            ? '85%'
+                            : '20%',
+                      }}
                     />
                   </div>
                 </div>
                 <span className={cfg.badge}>{cfg.label}</span>
-                <span className="text-xs text-steel-400 font-mono">{s.plannedTime.split(' ')[1]}</span>
+                <span className="text-xs text-steel-400 font-mono w-24">
+                  {s.actualTime ? s.actualTime.split(' ')[1] : s.plannedTime.split(' ')[1]}
+                </span>
               </div>
             );
           })}
@@ -84,7 +108,7 @@ export default function PushSchedulePage() {
       </div>
 
       <div className="card">
-        <h2 className="section-title">推焦明细</h2>
+        <h3 className="section-title">推焦明细</h3>
         <div className="overflow-x-auto">
           <table className="data-table">
             <thead>
@@ -97,30 +121,49 @@ export default function PushSchedulePage() {
               </tr>
             </thead>
             <tbody>
-              {schedules.map(s => {
+              {schedules.map((s) => {
                 const cfg = statusConfig[s.status];
                 return (
                   <tr key={s.id}>
                     <td className="font-mono font-medium">{s.ovenNumber}号</td>
-                    <td className="font-mono text-xs">{s.plannedTime}</td>
-                    <td className="font-mono text-xs">{s.actualTime ?? '-'}</td>
-                    <td><span className={cfg.badge}>{cfg.label}</span></td>
+                    <td className="font-mono text-xs text-steel-300">{s.plannedTime}</td>
+                    <td className="font-mono text-xs text-steel-300">{s.actualTime ?? '-'}</td>
+                    <td>
+                      <span className={cfg.badge}>{cfg.label}</span>
+                    </td>
                     <td>
                       <div className="flex gap-2">
                         {s.status === 'planned' && (
                           <>
-                            <button className="btn-primary text-xs px-3 py-1">确认</button>
-                            <button className="btn-secondary text-xs px-3 py-1">编辑</button>
+                            <button
+                              onClick={() => confirmSchedule(s.id)}
+                              className="btn-primary text-xs px-3 py-1"
+                            >
+                              确认
+                            </button>
+                            <button className="btn-secondary text-xs px-3 py-1">
+                              编辑
+                            </button>
                           </>
                         )}
                         {s.status === 'in-progress' && (
-                          <button className="btn-primary text-xs px-3 py-1">执行</button>
+                          <button
+                            onClick={() => executeSchedule(s.id)}
+                            className="btn-primary text-xs px-3 py-1"
+                          >
+                            执行
+                          </button>
                         )}
                         {s.status === 'completed' && (
                           <button className="btn-ghost text-xs">查看</button>
                         )}
                         {s.status === 'delayed' && (
-                          <button className="btn-primary text-xs px-3 py-1">重新执行</button>
+                          <button
+                            onClick={() => redoSchedule(s.id)}
+                            className="btn-primary text-xs px-3 py-1"
+                          >
+                            重新执行
+                          </button>
                         )}
                       </div>
                     </td>

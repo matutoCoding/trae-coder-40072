@@ -113,11 +113,11 @@ export default function Sidebar() {
   const toggleExpand = (item: NavItem) => {
     if (!expandedMenus.includes(item.path)) {
       setExpandedMenus((prev) => [...prev, item.path]);
-      if (item.defaultPath && location.pathname !== item.defaultPath) {
-        navigate(item.defaultPath);
-      }
     } else {
       setExpandedMenus((prev) => prev.filter((p) => p !== item.path));
+    }
+    if (item.defaultPath && location.pathname !== item.defaultPath) {
+      navigate(item.defaultPath);
     }
   };
 
